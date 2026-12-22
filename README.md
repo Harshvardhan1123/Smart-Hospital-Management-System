@@ -4,10 +4,10 @@
 
 **A centralised, role-based platform that digitises patient care, appointments, billing, pharmacy, laboratory work and staff scheduling in one place.**
 
-![Status](https://img.shields.io/badge/status-design%20%26%20documentation-blue)
+![Status](https://img.shields.io/badge/status-implemented%20%26%20documented-brightgreen)
 ![Frontend](https://img.shields.io/badge/frontend-React.js-61DAFB?logo=react&logoColor=white)
 ![Backend](https://img.shields.io/badge/backend-Node.js%20%2B%20Express-339933?logo=node.js&logoColor=white)
-![Database](https://img.shields.io/badge/database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Database](https://img.shields.io/badge/database-MongoDB-47A248?logo=mongodb&logoColor=white)
 ![Architecture](https://img.shields.io/badge/architecture-layered%20modular%20monolith-teal)
 ![Project](https://img.shields.io/badge/type-academic%20project-orange)
 
@@ -39,7 +39,7 @@ Hospitals handle large volumes of information and need constant coordination bet
 
 The **Smart Hospital Management System (SHMS)** is a web-based platform that brings these activities into one secure portal. Every user sees only the screens and data that their role allows, and the system is organised into independent modules so that it can grow with the hospital.
 
-> This repository contains the complete software-engineering work for SHMS: requirements, analysis, UML models, architecture, design patterns and design analysis.
+> This repository contains the complete software-engineering work for SHMS: requirements, analysis, UML models, architecture, design patterns and design analysis, **plus a runnable full-stack web implementation** of the core workflows.
 
 ---
 
@@ -135,12 +135,12 @@ flowchart TB
         EB(["Event bus"])
     end
 
-    DB[("PostgreSQL database")]
+    DB[("MongoDB database")]
     EXT{{"External services: Payment API, SMS / email gateway"}}
 
     A1 & A2 & A3 & A4 & A5 --> PL
     PL <-->|"HTTPS, REST / JSON"| AL
-    AL <-->|"SQL"| DB
+    AL <-->|"Mongoose / MongoDB"| DB
     AL <-->|"HTTPS, API call"| EXT
 ```
 
@@ -148,7 +148,7 @@ flowchart TB
 |---|---|
 | **Presentation** | Screens, input collection, display of results. Contains no business rules |
 | **Application** | Business rules and workflows (modules M1 to M8), event bus |
-| **Data** | PostgreSQL database accessed only through repository classes |
+| **Data** | MongoDB database (Mongoose schemas in the implemented prototype) |
 | **External services** | Payment gateway (e.g. Razorpay) and SMS / email gateway |
 
 ---
@@ -174,9 +174,10 @@ flowchart TB
 |---|---|
 | Frontend | React.js, HTML, CSS |
 | Backend | Node.js with Express (REST APIs) |
-| Database | PostgreSQL |
+| Database | MongoDB with Mongoose (implemented prototype) |
 | Security | JWT authentication, bcrypt password hashing, role-based access control, HTTPS |
-| Notifications | SMTP email, SMS gateway |
+| Notifications | SMTP email, SMS gateway (planned) |
+| Build and testing | Vite, Vitest, Docker Compose |
 | Design and tools | StarUML, draw.io, Git and GitHub, Postman |
 
 ---
@@ -238,7 +239,7 @@ All project documents are stored in the [`docs/`](docs) folder.
 
 ## 🗺 Project Status and Roadmap
 
-**Current phase: design and documentation complete. Implementation not started in this repository.**
+**Current phase: design documentation complete and core full-stack prototype implemented.**
 
 - [x] Problem statement, objectives and feasibility study
 - [x] Requirement elicitation (stakeholders, personas, user stories)
@@ -247,61 +248,121 @@ All project documents are stored in the [`docs/`](docs) folder.
 - [x] Software architecture and design patterns
 - [x] Software design analysis (modularisation, coupling, cohesion)
 - [x] Software metrics calculation (illustrative)
-- [ ] Database schema and migrations
-- [ ] Backend REST APIs for modules M1 to M8
-- [ ] React frontend (web, mobile, admin portal)
-- [ ] Notification and payment gateway integration
-- [ ] Automatic scheduling and report analysis (smart features)
-- [ ] Testing (unit, integration, end-to-end)
-- [ ] Deployment
+- [x] MongoDB schemas and seed data
+- [x] Backend REST APIs for auth, patients, doctors, appointments, consultations and billing
+- [x] React frontend for all four roles (patient, doctor, receptionist, admin)
+- [x] Mock payment gateway, unit tests and Docker Compose setup
+- [ ] Pharmacy, inventory and laboratory modules
+- [ ] Real payment, SMS and email gateway integration
+- [ ] Automatic weekly duty scheduling and report analysis (smart features)
+- [ ] Deployment and end-to-end test suite
 
 ---
 
 ## 🚀 Getting Started
 
-> The application code has not been added yet. The steps below describe the intended setup for the chosen stack. **Update them to match the real scripts and environment variables when the implementation is added.**
+**Prerequisites:** Node.js 20.19+, npm 10+, MongoDB 7+ (or Docker), Git.
 
-**Prerequisites:** Node.js (LTS), npm, PostgreSQL, Git.
+### 1. Clone and start MongoDB
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/Harshvardhan1123/Smart-Hospital-Management-System.git
+cd Smart-Hospital-Management-System
 
-# 2. Backend
-cd backend
-npm install
-cp .env.example .env        # add database URL, JWT secret, SMTP / SMS keys
-npm run dev
-
-# 3. Frontend (in a new terminal)
-cd frontend
-npm install
-npm start
+# With Docker (MongoDB on mongodb://127.0.0.1:27017)
+docker compose up -d mongo
 ```
+
+If you already have MongoDB running locally, skip the Docker command.
+
+### 2. Start the backend (`http://localhost:5000`)
+
+```bash
+cd backend
+cp .env.example .env      # configure PORT, MONGO_URI, JWT_SECRET, CLIENT_URL
+npm ci
+npm run seed              # creates demo users, one doctor and one patient
+npm run dev
+```
+
+### 3. Start the frontend (`http://localhost:5173`)
+
+Open a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env      # optional: override VITE_API_URL if backend port differs
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser. The frontend talks to `http://localhost:5000/api` by default; change `VITE_API_URL` in `frontend/.env` and `CLIENT_URL` in `backend/.env` together if you use different ports.
+
+### Demo accounts (created by `npm run seed`)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@smarthospital.local | Admin@123 |
+| Doctor | doctor@smarthospital.local | Doctor@123 |
+| Receptionist | reception@smarthospital.local | Reception@123 |
+| Patient | patient@smarthospital.local | Patient@123 |
+
+### Implemented workflows
+
+- **Patient:** register/login, browse doctors, book/view/cancel appointments, view medical records and prescriptions, view and pay bills through the mock gateway.
+- **Doctor:** view appointments, record symptoms/diagnosis/notes/prescriptions and complete consultations.
+- **Receptionist / Admin:** view patients and appointments, add doctors (admin), create bills, view hospital statistics on the dashboard.
+
+### Implemented REST API
+
+Base URL: `http://localhost:5000/api` · Health: `GET /api/health`
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Patients | `GET /patients`, `GET /patients/me`, `GET /patients/:id`, `PUT /patients/:id` |
+| Doctors | `GET /doctors`, `POST /doctors` (admin) |
+| Appointments | `GET /appointments`, `POST /appointments`, `PATCH /appointments/:id/status`, `DELETE /appointments/:id` |
+| Consultations | `POST /consultations` (doctor), `GET /consultations/patient/:patientId` |
+| Bills | `GET /bills`, `POST /bills` (admin/receptionist), `POST /bills/:id/pay` |
+
+All endpoints except register/login require `Authorization: Bearer <token>`.
+
+### Tests and production build
+
+```bash
+cd backend && npm test
+cd frontend && npm run build
+```
+
+> Payments are simulated locally for this academic project: no card details are collected and no real money is moved.
 
 ---
 
 ## 📁 Repository Structure
 
-Suggested layout for the repository:
-
 ```
 smart-hospital-management-system/
-├── README.md
-├── docs/
-│   ├── images/
-│   │   └── architecture-diagram.png
-│   ├── 01-planning/          # feasibility study
-│   ├── 02-requirements/      # elicitation report, SRS
-│   ├── 03-analysis/          # use case diagram
-│   ├── 04-design/            # class, sequence and activity diagrams, design analysis
-│   ├── 05-architecture/      # architecture description
-│   └── 06-metrics/           # software metrics report
-├── models/
-│   └── Smart_Hospital_Class_Diagram.mdj   # StarUML model
-├── backend/                  # Node.js + Express (planned)
-└── frontend/                 # React (planned)
+├── README.md                        # documentation and setup guide
+├── architecture-diagram.png
+├── *.docx / *.pdf                   # SRS, feasibility, UML, design and lab documents
+├── docker-compose.yml               # MongoDB 7 service
+├── backend/                         # Node.js + Express + Mongoose REST API
+│   ├── .env.example
+│   ├── package.json / package-lock.json
+│   ├── test-health.sh
+│   ├── src/
+│   │   ├── server.js                # entry point
+│   │   ├── seed.js                  # demo data seeder
+│   │   ├── middleware/auth.js       # JWT and role checks
+│   │   ├── models/                  # Mongoose schemas
+│   │   └── routes/                  # API routes
+│   └── tests/auth.test.js           # Vitest tests
+└── frontend/                        # React + Vite web app
+    ├── .env.example
+    ├── package.json / package-lock.json
+    ├── index.html / vite.config.js
+    └── src/main.jsx, src/styles.css
 ```
 
 ---
